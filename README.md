@@ -121,7 +121,7 @@ GET /audit/v1/events/550e8400-e29b-41d4-a716-446655440000
 | Tópico          | Source           | `action` gravado          |
 |-----------------|------------------|---------------------------|
 | `flag.events`   | `FLAG_EVENT`     | `CREATED`, `UPDATED`, `TOGGLED`, `DELETED` |
-| `user.invited`  | `USER_INVITED`   | `INVITED`                 |
+| `user.invited`  | `USER_INVITED`   | `INVITED`, `REVOKED`      |
 
 O campo `payload` armazena o evento completo em JSONB para rastreabilidade futura.
 
