@@ -122,7 +122,6 @@ GET /audit/v1/events/550e8400-e29b-41d4-a716-446655440000
 |-----------------|------------------|---------------------------|
 | `flag.events`   | `FLAG_EVENT`     | `CREATED`, `UPDATED`, `TOGGLED`, `DELETED` |
 | `user.invited`  | `USER_INVITED`   | `INVITED`                 |
-| `token.revoked` | `TOKEN_REVOKED`  | `REVOKED`                 |
 
 O campo `payload` armazena o evento completo em JSONB para rastreabilidade futura.
 
@@ -157,7 +156,7 @@ src/main/java/io/github/cassio/ms_audit/
 │   └── service/        # AuditEventService
 └── adapter/
     ├── in/
-    │   ├── messaging/  # FlagEventConsumer, UserInvitedEventConsumer, TokenRevokedEventConsumer
+    │   ├── messaging/  # FlagEventConsumer, UserInvitedEventConsumer
     │   └── web/        # AuditEventController, SecurityConfig, CorrelatorFilter
     └── out/
         └── persistence/ # AuditEventEntity, AuditEventJpaRepository, AuditEventPersistenceAdapter
@@ -167,7 +166,7 @@ src/main/java/io/github/cassio/ms_audit/
 
 ```bash
 # Unitários (sem Docker)
-./mvnw test -Dtest="AuditEventServiceTest,AuditEventControllerTest,FlagEventConsumerTest,UserInvitedEventConsumerTest,TokenRevokedEventConsumerTest"
+./mvnw test -Dtest="AuditEventServiceTest,AuditEventControllerTest,FlagEventConsumerTest,UserInvitedEventConsumerTest"
 
 # Integração (requer Docker para Testcontainers)
 ./mvnw test -Dtest="AuditEventPersistenceAdapterTest,MsAuditApplicationTests"
