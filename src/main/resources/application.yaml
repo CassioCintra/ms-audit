@@ -41,7 +41,6 @@ audit:
     topics:
       flag-events: flag.events
       user-invited: user.invited
-      token-revoked: token.revoked
 
 logging:
   pattern:
