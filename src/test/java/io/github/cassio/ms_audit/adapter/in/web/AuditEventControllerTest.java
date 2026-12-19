@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -67,6 +68,22 @@ class AuditEventControllerTest {
                 .andExpect(jsonPath("$.content[0].actorId").value("user-1"))
                 .andExpect(jsonPath("$.content[0].resourceId").value("my-flag"))
                 .andExpect(header().exists(CorrelatorFilter.HEADER));
+    }
+
+    @Test
+    @WithMockUser
+    void shouldReturnThePaginationInAStableFormat() throws Exception {
+        var events = List.of(event(UUID.randomUUID(), AuditSource.FLAG_EVENT, "CREATED", "user-1", "my-flag"));
+        when(useCase.findAll(any(), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(events, PageRequest.of(1, 2), 3));
+
+        mockMvc.perform(get("/events"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.number").value(1))
+                .andExpect(jsonPath("$.page.size").value(2))
+                .andExpect(jsonPath("$.page.totalElements").value(3))
+                .andExpect(jsonPath("$.page.totalPages").value(2))
+                .andExpect(jsonPath("$.pageable").doesNotExist());
     }
 
     @Test

@@ -24,8 +24,8 @@ public class UserInvitedEventConsumer {
 
     @KafkaListener(topics = "${audit.kafka.topics.user-invited}", groupId = "${spring.kafka.consumer.group-id}")
     public void consume(UserInvitedEventDto event) {
-        log.info("Received user invited event [workspaceId={}, inviteeEmail={}, invitedBy={}]",
-                event.workspaceId(), event.inviteeEmail(), event.invitedBy());
+        log.info("Received invite event [action={}, workspaceId={}, inviteeEmail={}, actorId={}]",
+                event.action(), event.workspaceId(), event.inviteeEmail(), event.performedBy());
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> payload = objectMapper.convertValue(event, Map.class);
@@ -33,14 +33,14 @@ public class UserInvitedEventConsumer {
                     .id(UUID.randomUUID())
                     .source(AuditSource.USER_INVITED)
                     .action(event.action())
-                    .actorId(event.invitedBy())
+                    .actorId(event.performedBy())
                     .resourceId(event.inviteeEmail())
                     .payload(payload)
-                    .occurredAt(event.invitedAt() != null ? event.invitedAt() : Instant.now())
+                    .occurredAt(event.happenedAt() != null ? event.happenedAt() : Instant.now())
                     .build());
         } catch (Exception e) {
-            log.error("Failed to process user invited event [workspaceId={}, inviteeEmail={}]",
-                    event.workspaceId(), event.inviteeEmail(), e);
+            log.error("Failed to process invite event [action={}, workspaceId={}, inviteeEmail={}]",
+                    event.action(), event.workspaceId(), event.inviteeEmail(), e);
         }
     }
 }

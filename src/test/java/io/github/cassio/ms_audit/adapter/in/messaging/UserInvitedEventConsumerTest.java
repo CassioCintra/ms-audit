@@ -36,7 +36,7 @@ class UserInvitedEventConsumerTest {
     void shouldSaveAuditEventWithCorrectFieldsWhenUserInvitedEventReceived() {
         Instant invitedAt = Instant.parse("2026-01-15T10:00:00Z");
         UserInvitedEventDto event = new UserInvitedEventDto(
-                "INVITED", "ws-123", "new@user.com", "EDITOR", "admin@co.com", invitedAt);
+                "INVITED", "ws-123", "new@user.com", "EDITOR", "admin@co.com", invitedAt, null, null);
 
         when(saveAuditEventUseCase.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -56,7 +56,7 @@ class UserInvitedEventConsumerTest {
     @Test
     void shouldFallbackToNowWhenInvitedAtIsNull() {
         UserInvitedEventDto event = new UserInvitedEventDto(
-                "INVITED", "ws-123", "new@user.com", "VIEWER", "admin@co.com", null);
+                "INVITED", "ws-123", "new@user.com", "VIEWER", "admin@co.com", null, null, null);
 
         when(saveAuditEventUseCase.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -65,5 +65,24 @@ class UserInvitedEventConsumerTest {
         ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
         verify(saveAuditEventUseCase).save(captor.capture());
         assertThat(captor.getValue().getOccurredAt()).isNotNull();
+    }
+
+    @Test
+    void shouldRecordWhoRevokedTheInvite() {
+        Instant revokedAt = Instant.parse("2026-12-19T10:00:00Z");
+        UserInvitedEventDto event = new UserInvitedEventDto(
+                "REVOKED", "ws-123", "new@user.com", "EDITOR", null, null, "other-admin", revokedAt);
+
+        consumer.consume(event);
+
+        ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(saveAuditEventUseCase).save(captor.capture());
+        AuditEvent saved = captor.getValue();
+        assertThat(saved.getSource()).isEqualTo(AuditSource.USER_INVITED);
+        assertThat(saved.getAction()).isEqualTo("REVOKED");
+        assertThat(saved.getActorId()).isEqualTo("other-admin");
+        assertThat(saved.getResourceId()).isEqualTo("new@user.com");
+        assertThat(saved.getOccurredAt()).isEqualTo(revokedAt);
+        assertThat(saved.getPayload()).containsKey("revokedBy").doesNotContainKeys("invitedBy", "invitedAt");
     }
 }
