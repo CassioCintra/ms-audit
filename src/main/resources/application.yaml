@@ -41,6 +41,12 @@ audit:
     topics:
       flag-events: flag.events
       user-invited: user.invited
+      workspace-events: workspace.events
+    dead-letter-suffix: .dlt
+    retry:
+      initial-interval: 1s
+      max-interval: 30s
+      max-attempts: 5
 
 logging:
   pattern:

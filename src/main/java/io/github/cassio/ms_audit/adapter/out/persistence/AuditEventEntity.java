@@ -54,18 +54,7 @@ public class AuditEventEntity {
     @Column(name = "occurred_at", nullable = false)
     private Instant occurredAt;
 
-    public static AuditEventEntity from(AuditEvent event) {
-        return AuditEventEntity.builder()
-                .id(event.getId())
-                .workspaceId(event.getWorkspaceId())
-                .source(event.getSource())
-                .action(event.getAction())
-                .actorId(event.getActorId())
-                .resourceId(event.getResourceId())
-                .payload(event.getPayload())
-                .occurredAt(event.getOccurredAt())
-                .build();
-    }
+    private String correlator;
 
     public AuditEvent toDomain() {
         return AuditEvent.builder()
@@ -77,6 +66,7 @@ public class AuditEventEntity {
                 .resourceId(resourceId)
                 .payload(payload)
                 .occurredAt(occurredAt)
+                .correlator(correlator)
                 .build();
     }
 }

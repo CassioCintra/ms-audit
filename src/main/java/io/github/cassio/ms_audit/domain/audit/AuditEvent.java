@@ -19,4 +19,5 @@ public class AuditEvent {
     private final String resourceId;
     private final Map<String, Object> payload;
     private final Instant occurredAt;
+    private final String correlator;
 }

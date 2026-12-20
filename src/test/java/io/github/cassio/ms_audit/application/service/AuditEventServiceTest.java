@@ -7,7 +7,8 @@ import io.github.cassio.ms_audit.domain.audit.AuditSource;
 import io.github.cassio.ms_audit.domain.exception.AuditEventNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -52,19 +53,15 @@ class AuditEventServiceTest {
 
     // ── save ──────────────────────────────────────────────────────────────────
 
-    @Test
-    void shouldDelegateToRepositoryAndReturnSavedEvent() {
-        UUID id = UUID.randomUUID();
-        AuditEvent input = event(id, AuditSource.FLAG_EVENT, "CREATED", "user-1", "my-flag");
-        when(repository.save(any())).thenReturn(input);
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void shouldAcceptBothNewAndRepeatedEvents(boolean isNew) {
+        AuditEvent input = event(UUID.randomUUID(), AuditSource.FLAG_EVENT, "CREATED", "user-1", "my-flag");
+        when(repository.save(input)).thenReturn(isNew);
 
-        AuditEvent result = service.save(input);
+        service.save(input);
 
-        ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
-        verify(repository).save(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(input);
-        assertThat(result.getId()).isEqualTo(id);
-        assertThat(result.getSource()).isEqualTo(AuditSource.FLAG_EVENT);
+        verify(repository).save(input);
     }
 
     // ── findAll ───────────────────────────────────────────────────────────────

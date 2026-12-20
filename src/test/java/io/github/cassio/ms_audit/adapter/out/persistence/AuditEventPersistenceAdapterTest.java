@@ -6,6 +6,7 @@ import io.github.cassio.ms_audit.domain.audit.AuditSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @Testcontainers(disabledWithoutDocker = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({TestcontainersConfiguration.class, AuditEventPersistenceAdapter.class})
+@Import({TestcontainersConfiguration.class, AuditEventPersistenceAdapter.class, JacksonAutoConfiguration.class})
 class AuditEventPersistenceAdapterTest {
 
     private static final UUID WORKSPACE = UUID.randomUUID();
@@ -48,7 +49,8 @@ class AuditEventPersistenceAdapterTest {
 
     @Test
     void shouldSaveAndFindEventById() {
-        AuditEvent saved = adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "user-1", "my-flag", Instant.now()));
+        AuditEvent saved = newEvent(AuditSource.FLAG_EVENT, "CREATED", "user-1", "my-flag", Instant.now());
+        adapter.save(saved);
 
         Optional<AuditEvent> found = adapter.findById(WORKSPACE, saved.getId());
 
@@ -136,10 +138,25 @@ class AuditEventPersistenceAdapterTest {
 
     @Test
     void shouldHideEventsFromOtherWorkspaces() {
-        AuditEvent saved = adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "u1", "r1", Instant.now()));
+        AuditEvent saved = newEvent(AuditSource.FLAG_EVENT, "CREATED", "u1", "r1", Instant.now());
+        adapter.save(saved);
         UUID otherWorkspace = UUID.randomUUID();
 
         assertThat(adapter.findAll(otherWorkspace, null, null, null, null, null, null, Pageable.unpaged())).isEmpty();
         assertThat(adapter.findById(otherWorkspace, saved.getId())).isEmpty();
+    }
+
+    @Test
+    void shouldKeepTheFirstEventWhenTheIdIsRepeated() {
+        AuditEvent first = newEvent(AuditSource.FLAG_EVENT, "CREATED", "u1", "r1", Instant.now());
+        AuditEvent repeated = AuditEvent.builder().id(first.getId()).workspaceId(WORKSPACE)
+                .source(AuditSource.FLAG_EVENT).action("DELETED").payload(Map.of()).occurredAt(Instant.now()).build();
+
+        assertThat(adapter.save(first)).isTrue();
+        assertThat(adapter.save(repeated)).isFalse();
+
+        AuditEvent found = adapter.findById(WORKSPACE, first.getId()).orElseThrow();
+        assertThat(found.getAction()).isEqualTo("CREATED");
+        assertThat(found.getPayload()).isEqualTo(Map.of("key", "value"));
     }
 }

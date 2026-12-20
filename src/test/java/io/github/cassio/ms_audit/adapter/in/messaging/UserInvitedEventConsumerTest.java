@@ -5,6 +5,9 @@ import io.github.cassio.ms_audit.adapter.in.messaging.dto.UserInvitedEventDto;
 import io.github.cassio.ms_audit.application.port.in.SaveAuditEventUseCase;
 import io.github.cassio.ms_audit.domain.audit.AuditEvent;
 import io.github.cassio.ms_audit.domain.audit.AuditSource;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.record.TimestampType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -12,19 +15,20 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.kafka.listener.adapter.ConsumerRecordMetadata;
 
 import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserInvitedEventConsumerTest {
 
     private static final UUID WORKSPACE = UUID.randomUUID();
+    private static final ConsumerRecordMetadata ORIGIN = new ConsumerRecordMetadata(
+            new RecordMetadata(new TopicPartition("user.invited", 0), 42, 0, 1_766_000_000_000L, 0, 0), TimestampType.CREATE_TIME);
 
     @Mock
     private SaveAuditEventUseCase saveAuditEventUseCase;
@@ -39,11 +43,10 @@ class UserInvitedEventConsumerTest {
     void shouldSaveAuditEventWithCorrectFieldsWhenUserInvitedEventReceived() {
         Instant invitedAt = Instant.parse("2026-01-15T10:00:00Z");
         UserInvitedEventDto event = new UserInvitedEventDto(
-                "INVITED", WORKSPACE, "new@user.com", "EDITOR", "admin@co.com", invitedAt, null, null);
+                null, null, null, "INVITED", null, WORKSPACE, "new@user.com", "EDITOR", "admin@co.com", invitedAt, null, null);
 
-        when(saveAuditEventUseCase.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        consumer.consume(event);
+        consumer.consume(event, ORIGIN);
 
         ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
         verify(saveAuditEventUseCase).save(captor.capture());
@@ -58,26 +61,25 @@ class UserInvitedEventConsumerTest {
     }
 
     @Test
-    void shouldFallbackToNowWhenInvitedAtIsNull() {
+    void shouldUseTheMomentOfTheRecordWhenInvitedAtIsNull() {
         UserInvitedEventDto event = new UserInvitedEventDto(
-                "INVITED", WORKSPACE, "new@user.com", "VIEWER", "admin@co.com", null, null, null);
+                null, null, null, "INVITED", null, WORKSPACE, "new@user.com", "VIEWER", "admin@co.com", null, null, null);
 
-        when(saveAuditEventUseCase.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        consumer.consume(event);
+        consumer.consume(event, ORIGIN);
 
         ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
         verify(saveAuditEventUseCase).save(captor.capture());
-        assertThat(captor.getValue().getOccurredAt()).isNotNull();
+        assertThat(captor.getValue().getOccurredAt()).isEqualTo(Instant.ofEpochMilli(1_766_000_000_000L));
     }
 
     @Test
     void shouldRecordWhoRevokedTheInvite() {
         Instant revokedAt = Instant.parse("2026-12-19T10:00:00Z");
         UserInvitedEventDto event = new UserInvitedEventDto(
-                "REVOKED", WORKSPACE, "new@user.com", "EDITOR", null, null, "other-admin", revokedAt);
+                null, null, null, "REVOKED", null, WORKSPACE, "new@user.com", "EDITOR", null, null, "other-admin", revokedAt);
 
-        consumer.consume(event);
+        consumer.consume(event, ORIGIN);
 
         ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
         verify(saveAuditEventUseCase).save(captor.capture());
@@ -88,5 +90,21 @@ class UserInvitedEventConsumerTest {
         assertThat(saved.getResourceId()).isEqualTo("new@user.com");
         assertThat(saved.getOccurredAt()).isEqualTo(revokedAt);
         assertThat(saved.getPayload()).containsKey("revokedBy").doesNotContainKeys("invitedBy", "invitedAt");
+    }
+
+    @Test
+    void shouldPreferTheCommonFieldsOfTheEvent() {
+        UUID eventId = UUID.randomUUID();
+        Instant occurredAt = Instant.parse("2026-12-20T10:00:00Z");
+
+        consumer.consume(new UserInvitedEventDto(eventId, occurredAt, "my-correlator", "ACCEPTED", "bob", WORKSPACE,
+                "bob@example.com", "EDITOR", "ana", Instant.EPOCH, null, null), ORIGIN);
+
+        ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(saveAuditEventUseCase).save(captor.capture());
+        assertThat(captor.getValue().getId()).isEqualTo(eventId);
+        assertThat(captor.getValue().getActorId()).isEqualTo("bob");
+        assertThat(captor.getValue().getOccurredAt()).isEqualTo(occurredAt);
+        assertThat(captor.getValue().getCorrelator()).isEqualTo("my-correlator");
     }
 }
