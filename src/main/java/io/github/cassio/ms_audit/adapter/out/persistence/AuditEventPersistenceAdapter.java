@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -17,10 +18,14 @@ import java.util.UUID;
 public class AuditEventPersistenceAdapter implements AuditEventRepository {
 
     private final AuditEventJpaRepository jpaRepository;
+    private final JsonMapper jsonMapper;
 
     @Override
-    public AuditEvent save(AuditEvent event) {
-        return jpaRepository.save(AuditEventEntity.from(event)).toDomain();
+    public boolean save(AuditEvent event) {
+        return jpaRepository.insertIfAbsent(
+                event.getId(), event.getWorkspaceId(), event.getSource().name(), event.getAction(),
+                event.getActorId(), event.getResourceId(), jsonMapper.writeValueAsString(event.getPayload()),
+                event.getOccurredAt(), event.getCorrelator()) > 0;
     }
 
     @Override

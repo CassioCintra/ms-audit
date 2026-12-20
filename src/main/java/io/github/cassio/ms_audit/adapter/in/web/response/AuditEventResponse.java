@@ -14,7 +14,8 @@ public record AuditEventResponse(
         String actorId,
         String resourceId,
         Map<String, Object> payload,
-        Instant occurredAt
+        Instant occurredAt,
+        String correlator
 ) {
     public static AuditEventResponse from(AuditEvent event) {
         return new AuditEventResponse(
@@ -24,7 +25,8 @@ public record AuditEventResponse(
                 event.getActorId(),
                 event.getResourceId(),
                 event.getPayload(),
-                event.getOccurredAt()
+                event.getOccurredAt(),
+                event.getCorrelator()
         );
     }
 }

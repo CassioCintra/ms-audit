@@ -58,7 +58,8 @@ class WorkspaceIsolationTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "flag.events|{\"workspaceId\":\"%s\",\"flagName\":\"new-checkout\",\"enabled\":true,\"action\":\"CREATED\",\"actorId\":\"ana\"}",
-            "user.invited|{\"workspaceId\":\"%s\",\"inviteeEmail\":\"bob@example.com\",\"action\":\"INVITED\",\"invitedBy\":\"ana\"}"
+            "user.invited|{\"workspaceId\":\"%s\",\"inviteeEmail\":\"bob@example.com\",\"action\":\"INVITED\",\"invitedBy\":\"ana\"}",
+            "workspace.events|{\"workspaceId\":\"%s\",\"resourceId\":\"bob\",\"action\":\"MEMBER_REMOVED\",\"actorId\":\"ana\"}"
     })
     void shouldShowTheEventOnlyToItsWorkspace(String message) throws Exception {
         String[] topicAndBody = message.split("\\|");

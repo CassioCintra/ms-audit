@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -21,13 +22,15 @@ public class AuditEventService implements SaveAuditEventUseCase, QueryAuditEvent
     private final AuditEventRepository repository;
 
     @Override
-    public AuditEvent save(AuditEvent event) {
+    @Transactional
+    public void save(AuditEvent event) {
         log.debug("Saving audit event [workspaceId={}, source={}, action={}, actorId={}, resourceId={}]",
                 event.getWorkspaceId(), event.getSource(), event.getAction(), event.getActorId(), event.getResourceId());
-        AuditEvent saved = repository.save(event);
-        log.info("Audit event saved [id={}, source={}, action={}]",
-                saved.getId(), saved.getSource(), saved.getAction());
-        return saved;
+        if (repository.save(event)) {
+            log.info("Audit event saved [id={}, source={}, action={}]", event.getId(), event.getSource(), event.getAction());
+        } else {
+            log.info("Audit event already saved [id={}, source={}, action={}]", event.getId(), event.getSource(), event.getAction());
+        }
     }
 
     @Override

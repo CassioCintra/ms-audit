@@ -4,6 +4,7 @@ import io.github.cassio.ms_audit.domain.audit.AuditSource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -12,6 +13,24 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface AuditEventJpaRepository extends JpaRepository<AuditEventEntity, UUID> {
+
+    @Modifying(clearAutomatically = true)
+    @Query(nativeQuery = true, value = """
+            INSERT INTO audit_events (id, workspace_id, source, action, actor_id, resource_id, payload, occurred_at, correlator)
+            VALUES (:id, CAST(:workspaceId AS uuid), :source, CAST(:action AS varchar), CAST(:actorId AS varchar),
+                    CAST(:resourceId AS varchar), CAST(:payload AS jsonb), :occurredAt, CAST(:correlator AS varchar))
+            ON CONFLICT (id) DO NOTHING
+            """)
+    int insertIfAbsent(
+            @Param("id") UUID id,
+            @Param("workspaceId") UUID workspaceId,
+            @Param("source") String source,
+            @Param("action") String action,
+            @Param("actorId") String actorId,
+            @Param("resourceId") String resourceId,
+            @Param("payload") String payload,
+            @Param("occurredAt") Instant occurredAt,
+            @Param("correlator") String correlator);
 
     Optional<AuditEventEntity> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
 

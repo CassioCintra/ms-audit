@@ -69,7 +69,7 @@ de aplicação recebem 403.
 
 | Parâmetro    | Tipo         | Descrição                                       |
 |--------------|--------------|-------------------------------------------------|
-| `source`     | `AuditSource`| `FLAG_EVENT`, `USER_INVITED`, `TOKEN_REVOKED`   |
+| `source`     | `AuditSource`| `FLAG_EVENT`, `USER_INVITED`, `WORKSPACE_EVENT`, `TOKEN_REVOKED` |
 | `action`     | `String`     | ex: `CREATED`, `DELETED`, `INVITED`, `REVOKED`  |
 | `actorId`    | `String`     | ID ou email de quem realizou a ação             |
 | `resourceId` | `String`     | Identificador do recurso afetado                |
@@ -123,9 +123,35 @@ GET /audit/v1/events/550e8400-e29b-41d4-a716-446655440000
 | Tópico          | Source           | `action` gravado          |
 |-----------------|------------------|---------------------------|
 | `flag.events`   | `FLAG_EVENT`     | `CREATED`, `UPDATED`, `TOGGLED`, `DELETED` |
-| `user.invited`  | `USER_INVITED`   | `INVITED`, `REVOKED`      |
+| `user.invited`  | `USER_INVITED`   | `INVITED`, `REVOKED`, `RESENT`, `ACCEPTED` |
+| `workspace.events` | `WORKSPACE_EVENT` | `WORKSPACE_CREATED`, `MEMBER_ROLE_CHANGED`, `MEMBER_REMOVED`, `APPLICATION_CREATED`, `APPLICATION_REVOKED`, `APPLICATION_SECRET_RENEWED` |
+
+`RESENT`, `ACCEPTED` e as ações de `workspace.events` já são aceitos, mas o `ms-workspace-management` ainda não os envia.
+
+Formato de `workspace.events`; `details` traz o que for próprio da ação, como o papel anterior e o novo:
+
+```json
+{
+  "eventId": "550e8400-e29b-41d4-a716-446655440000",
+  "occurredAt": "2026-12-20T10:00:00Z",
+  "correlator": "a1b2c3",
+  "workspaceId": "7a1c0e2e-4d5b-4c8e-9f10-2b3c4d5e6f70",
+  "action": "MEMBER_ROLE_CHANGED",
+  "actorId": "ana",
+  "resourceId": "bob",
+  "details": {"previousRole": "VIEWER", "role": "EDITOR"}
+}
+```
 
 O campo `payload` armazena o evento completo em JSONB para rastreabilidade futura.
+
+Os eventos podem trazer `eventId`, `occurredAt` e `correlator`. Sem `eventId`, o identificador é derivado da posição da mensagem no tópico, então uma reentrega nunca duplica o registro.
+
+| Falha                                   | O que acontece                                                       |
+|-----------------------------------------|----------------------------------------------------------------------|
+| Banco indisponível                      | Tenta de novo até ele voltar (intervalo de 1s a 30s); a fila espera  |
+| Mensagem malformada ou recusada pelo banco | Vai direto para `<tópico>.dlt`, e a fila continua                 |
+| Outro erro                              | Repete até 5 vezes e depois vai para `<tópico>.dlt`                  |
 
 ## Banco de dados
 
@@ -133,7 +159,7 @@ O campo `payload` armazena o evento completo em JSONB para rastreabilidade futur
 
 | Coluna        | Tipo          | Descrição                            |
 |---------------|---------------|--------------------------------------|
-| `id`          | `UUID`        | PK gerada pelo banco                 |
+| `id`          | `UUID`        | PK; é o `eventId` do evento, quando informado                 |
 | `workspace_id`| `UUID`        | Workspace do evento; vazio nos antigos que não o informavam, que não aparecem nas consultas |
 | `source`      | `VARCHAR(32)` | Origem do evento (`AuditSource`)     |
 | `action`      | `VARCHAR(32)` | Ação realizada                       |
@@ -141,6 +167,7 @@ O campo `payload` armazena o evento completo em JSONB para rastreabilidade futur
 | `resource_id` | `VARCHAR(255)`| Recurso afetado                      |
 | `payload`     | `JSONB`       | Evento completo                      |
 | `occurred_at` | `TIMESTAMPTZ` | Quando ocorreu (índice DESC)         |
+| `correlator`  | `VARCHAR(255)`| Correlator da requisição de origem   |
 
 Índices em `source`, `action`, `actor_id` e `occurred_at DESC` para suportar os filtros da API.
 
@@ -159,7 +186,7 @@ src/main/java/io/github/cassio/ms_audit/
 │   └── service/        # AuditEventService
 └── adapter/
     ├── in/
-    │   ├── messaging/  # FlagEventConsumer, UserInvitedEventConsumer
+    │   ├── messaging/  # FlagEventConsumer, UserInvitedEventConsumer, WorkspaceEventConsumer
     │   └── web/        # AuditEventController, SecurityConfig, CorrelatorFilter
     └── out/
         └── persistence/ # AuditEventEntity, AuditEventJpaRepository, AuditEventPersistenceAdapter

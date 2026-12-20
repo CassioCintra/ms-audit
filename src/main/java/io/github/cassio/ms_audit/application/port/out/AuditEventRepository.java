@@ -11,7 +11,7 @@ import java.util.UUID;
 
 public interface AuditEventRepository {
 
-    AuditEvent save(AuditEvent event);
+    boolean save(AuditEvent event);
 
     Optional<AuditEvent> findById(UUID workspaceId, UUID id);
 
