@@ -1,5 +1,6 @@
 package io.github.cassio.ms_audit.adapter.in.web;
 
+import io.github.cassio.ms_audit.adapter.in.web.config.WorkspaceClaim;
 import io.github.cassio.ms_audit.adapter.in.web.response.AuditEventResponse;
 import io.github.cassio.ms_audit.application.port.in.QueryAuditEventsUseCase;
 import io.github.cassio.ms_audit.application.port.in.QueryAuditEventsUseCase.AuditQuery;
@@ -9,6 +10,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,6 +34,7 @@ public class AuditEventController {
 
     @GetMapping
     public PagedModel<AuditEventResponse> listEvents(
+            @AuthenticationPrincipal Jwt token,
             @RequestParam(required = false) AuditSource source,
             @RequestParam(required = false) String action,
             @RequestParam(required = false) String actorId,
@@ -38,15 +42,22 @@ public class AuditEventController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @PageableDefault(size = 20, sort = "occurredAt") Pageable pageable) {
-        log.debug("Listing events [source={}, action={}, actorId={}, page={}]", source, action, actorId, pageable.getPageNumber());
+        UUID workspaceId = workspaceOf(token);
+        log.debug("Listing events [workspaceId={}, source={}, action={}, actorId={}, page={}]",
+                workspaceId, source, action, actorId, pageable.getPageNumber());
         return new PagedModel<>(queryAuditEventsUseCase
-                .findAll(new AuditQuery(source, action, actorId, resourceId, from, to), pageable)
+                .findAll(new AuditQuery(workspaceId, source, action, actorId, resourceId, from, to), pageable)
                 .map(AuditEventResponse::from));
     }
 
     @GetMapping("/{id}")
-    public AuditEventResponse getEvent(@PathVariable UUID id) {
-        log.debug("Fetching event [id={}]", id);
-        return AuditEventResponse.from(queryAuditEventsUseCase.findById(id));
+    public AuditEventResponse getEvent(@AuthenticationPrincipal Jwt token, @PathVariable UUID id) {
+        UUID workspaceId = workspaceOf(token);
+        log.debug("Fetching event [workspaceId={}, id={}]", workspaceId, id);
+        return AuditEventResponse.from(queryAuditEventsUseCase.findById(workspaceId, id));
+    }
+
+    private static UUID workspaceOf(Jwt token) {
+        return WorkspaceClaim.of(token).orElseThrow();
     }
 }

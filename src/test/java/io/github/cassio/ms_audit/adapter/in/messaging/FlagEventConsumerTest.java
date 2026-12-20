@@ -15,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,6 +24,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class FlagEventConsumerTest {
+
+    private static final UUID WORKSPACE = UUID.randomUUID();
 
     @Mock
     private SaveAuditEventUseCase saveAuditEventUseCase;
@@ -36,7 +39,7 @@ class FlagEventConsumerTest {
     @Test
     void shouldSaveAuditEventWithCorrectFieldsWhenFlagEventReceived() {
         FlagEventDto event = new FlagEventDto(
-                "my-flag", "billing", "BOOLEAN", null,
+                WORKSPACE, "my-flag", "billing", "BOOLEAN", null,
                 Map.of("prod", true), List.of("tag1"), null, null,
                 true, "CREATED", "user-123");
 
@@ -49,6 +52,7 @@ class FlagEventConsumerTest {
 
         AuditEvent saved = captor.getValue();
         assertThat(saved.getSource()).isEqualTo(AuditSource.FLAG_EVENT);
+        assertThat(saved.getWorkspaceId()).isEqualTo(WORKSPACE);
         assertThat(saved.getAction()).isEqualTo("CREATED");
         assertThat(saved.getActorId()).isEqualTo("user-123");
         assertThat(saved.getResourceId()).isEqualTo("my-flag");
@@ -59,7 +63,7 @@ class FlagEventConsumerTest {
     @Test
     void shouldSaveAuditEventForDeletedAction() {
         FlagEventDto event = new FlagEventDto(
-                "old-flag", "orders", "BOOLEAN", null,
+                WORKSPACE, "old-flag", "orders", "BOOLEAN", null,
                 Map.of(), List.of(), null, null,
                 false, "DELETED", "admin-456");
 

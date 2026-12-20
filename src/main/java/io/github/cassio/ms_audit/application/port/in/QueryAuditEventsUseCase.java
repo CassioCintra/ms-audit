@@ -11,6 +11,7 @@ import java.util.UUID;
 public interface QueryAuditEventsUseCase {
 
     record AuditQuery(
+            UUID workspaceId,
             AuditSource source,
             String action,
             String actorId,
@@ -21,5 +22,5 @@ public interface QueryAuditEventsUseCase {
 
     Page<AuditEvent> findAll(AuditQuery query, Pageable pageable);
 
-    AuditEvent findById(UUID id);
+    AuditEvent findById(UUID workspaceId, UUID id);
 }

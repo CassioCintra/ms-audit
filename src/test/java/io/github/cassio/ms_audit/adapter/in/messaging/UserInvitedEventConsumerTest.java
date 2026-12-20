@@ -14,6 +14,7 @@ import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -22,6 +23,8 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserInvitedEventConsumerTest {
+
+    private static final UUID WORKSPACE = UUID.randomUUID();
 
     @Mock
     private SaveAuditEventUseCase saveAuditEventUseCase;
@@ -36,7 +39,7 @@ class UserInvitedEventConsumerTest {
     void shouldSaveAuditEventWithCorrectFieldsWhenUserInvitedEventReceived() {
         Instant invitedAt = Instant.parse("2026-01-15T10:00:00Z");
         UserInvitedEventDto event = new UserInvitedEventDto(
-                "INVITED", "ws-123", "new@user.com", "EDITOR", "admin@co.com", invitedAt, null, null);
+                "INVITED", WORKSPACE, "new@user.com", "EDITOR", "admin@co.com", invitedAt, null, null);
 
         when(saveAuditEventUseCase.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -47,6 +50,7 @@ class UserInvitedEventConsumerTest {
 
         AuditEvent saved = captor.getValue();
         assertThat(saved.getSource()).isEqualTo(AuditSource.USER_INVITED);
+        assertThat(saved.getWorkspaceId()).isEqualTo(WORKSPACE);
         assertThat(saved.getAction()).isEqualTo("INVITED");
         assertThat(saved.getActorId()).isEqualTo("admin@co.com");
         assertThat(saved.getResourceId()).isEqualTo("new@user.com");
@@ -56,7 +60,7 @@ class UserInvitedEventConsumerTest {
     @Test
     void shouldFallbackToNowWhenInvitedAtIsNull() {
         UserInvitedEventDto event = new UserInvitedEventDto(
-                "INVITED", "ws-123", "new@user.com", "VIEWER", "admin@co.com", null, null, null);
+                "INVITED", WORKSPACE, "new@user.com", "VIEWER", "admin@co.com", null, null, null);
 
         when(saveAuditEventUseCase.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
@@ -71,7 +75,7 @@ class UserInvitedEventConsumerTest {
     void shouldRecordWhoRevokedTheInvite() {
         Instant revokedAt = Instant.parse("2026-12-19T10:00:00Z");
         UserInvitedEventDto event = new UserInvitedEventDto(
-                "REVOKED", "ws-123", "new@user.com", "EDITOR", null, null, "other-admin", revokedAt);
+                "REVOKED", WORKSPACE, "new@user.com", "EDITOR", null, null, "other-admin", revokedAt);
 
         consumer.consume(event);
 

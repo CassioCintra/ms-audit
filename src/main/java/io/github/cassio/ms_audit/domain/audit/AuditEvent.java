@@ -12,6 +12,7 @@ import java.util.UUID;
 public class AuditEvent {
 
     private final UUID id;
+    private final UUID workspaceId;
     private final AuditSource source;
     private final String action;
     private final String actorId;

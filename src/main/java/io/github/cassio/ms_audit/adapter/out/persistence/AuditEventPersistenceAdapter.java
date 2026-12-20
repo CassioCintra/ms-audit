@@ -24,14 +24,14 @@ public class AuditEventPersistenceAdapter implements AuditEventRepository {
     }
 
     @Override
-    public Optional<AuditEvent> findById(UUID id) {
-        return jpaRepository.findById(id).map(AuditEventEntity::toDomain);
+    public Optional<AuditEvent> findById(UUID workspaceId, UUID id) {
+        return jpaRepository.findByIdAndWorkspaceId(id, workspaceId).map(AuditEventEntity::toDomain);
     }
 
     @Override
-    public Page<AuditEvent> findAll(AuditSource source, String action, String actorId,
+    public Page<AuditEvent> findAll(UUID workspaceId, AuditSource source, String action, String actorId,
                                     String resourceId, Instant from, Instant to, Pageable pageable) {
-        return jpaRepository.findWithFilters(source, action, actorId, resourceId, from, to, pageable)
+        return jpaRepository.findWithFilters(workspaceId, source, action, actorId, resourceId, from, to, pageable)
                 .map(AuditEventEntity::toDomain);
     }
 }
