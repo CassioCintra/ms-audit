@@ -122,11 +122,9 @@ GET /audit/v1/events/550e8400-e29b-41d4-a716-446655440000
 
 | Tópico          | Source           | `action` gravado          |
 |-----------------|------------------|---------------------------|
-| `flag.events`   | `FLAG_EVENT`     | `CREATED`, `UPDATED`, `TOGGLED`, `DELETED` |
+| `flag.events`   | `FLAG_EVENT`     | `CREATED`, `UPDATED`, `ENABLED`, `DISABLED`, `DELETED` (`TOGGLED` nos antigos) |
 | `user.invited`  | `USER_INVITED`   | `INVITED`, `REVOKED`, `RESENT`, `ACCEPTED` |
 | `workspace.events` | `WORKSPACE_EVENT` | `WORKSPACE_CREATED`, `MEMBER_ROLE_CHANGED`, `MEMBER_REMOVED`, `APPLICATION_CREATED`, `APPLICATION_REVOKED`, `APPLICATION_SECRET_RENEWED` |
-
-`RESENT`, `ACCEPTED` e as ações de `workspace.events` já são aceitos, mas o `ms-workspace-management` ainda não os envia.
 
 Formato de `workspace.events`; `details` traz o que for próprio da ação, como o papel anterior e o novo:
 
