@@ -22,8 +22,8 @@ public class AuditEventService implements SaveAuditEventUseCase, QueryAuditEvent
 
     @Override
     public AuditEvent save(AuditEvent event) {
-        log.debug("Saving audit event [source={}, action={}, actorId={}, resourceId={}]",
-                event.getSource(), event.getAction(), event.getActorId(), event.getResourceId());
+        log.debug("Saving audit event [workspaceId={}, source={}, action={}, actorId={}, resourceId={}]",
+                event.getWorkspaceId(), event.getSource(), event.getAction(), event.getActorId(), event.getResourceId());
         AuditEvent saved = repository.save(event);
         log.info("Audit event saved [id={}, source={}, action={}]",
                 saved.getId(), saved.getSource(), saved.getAction());
@@ -32,17 +32,18 @@ public class AuditEventService implements SaveAuditEventUseCase, QueryAuditEvent
 
     @Override
     public Page<AuditEvent> findAll(AuditQuery query, Pageable pageable) {
-        log.debug("Querying audit events [source={}, action={}, actorId={}, resourceId={}, from={}, to={}]",
-                query.source(), query.action(), query.actorId(), query.resourceId(), query.from(), query.to());
+        log.debug("Querying audit events [workspaceId={}, source={}, action={}, actorId={}, resourceId={}, from={}, to={}]",
+                query.workspaceId(), query.source(), query.action(), query.actorId(),
+                query.resourceId(), query.from(), query.to());
         return repository.findAll(
-                query.source(), query.action(), query.actorId(),
+                query.workspaceId(), query.source(), query.action(), query.actorId(),
                 query.resourceId(), query.from(), query.to(), pageable);
     }
 
     @Override
-    public AuditEvent findById(UUID id) {
-        log.debug("Finding audit event [id={}]", id);
-        return repository.findById(id)
+    public AuditEvent findById(UUID workspaceId, UUID id) {
+        log.debug("Finding audit event [workspaceId={}, id={}]", workspaceId, id);
+        return repository.findById(workspaceId, id)
                 .orElseThrow(() -> AuditEventNotFoundException.notFound(id));
     }
 }

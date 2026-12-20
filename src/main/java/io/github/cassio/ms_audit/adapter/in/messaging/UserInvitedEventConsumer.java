@@ -31,6 +31,7 @@ public class UserInvitedEventConsumer {
             Map<String, Object> payload = objectMapper.convertValue(event, Map.class);
             saveAuditEventUseCase.save(AuditEvent.builder()
                     .id(UUID.randomUUID())
+                    .workspaceId(event.workspaceId())
                     .source(AuditSource.USER_INVITED)
                     .action(event.action())
                     .actorId(event.performedBy())

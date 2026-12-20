@@ -8,13 +8,17 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface AuditEventJpaRepository extends JpaRepository<AuditEventEntity, UUID> {
 
+    Optional<AuditEventEntity> findByIdAndWorkspaceId(UUID id, UUID workspaceId);
+
     @Query("""
             SELECT e FROM AuditEventEntity e
-            WHERE (:source IS NULL OR e.source = :source)
+            WHERE e.workspaceId = :workspaceId
+              AND (:source IS NULL OR e.source = :source)
               AND (:action IS NULL OR e.action = :action)
               AND (:actorId IS NULL OR e.actorId = :actorId)
               AND (:resourceId IS NULL OR e.resourceId = :resourceId)
@@ -23,6 +27,7 @@ public interface AuditEventJpaRepository extends JpaRepository<AuditEventEntity,
             ORDER BY e.occurredAt DESC
             """)
     Page<AuditEventEntity> findWithFilters(
+            @Param("workspaceId") UUID workspaceId,
             @Param("source") AuditSource source,
             @Param("action") String action,
             @Param("actorId") String actorId,

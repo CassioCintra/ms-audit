@@ -54,7 +54,9 @@ Swagger UI disponível em:
 http://localhost:8084/audit/v1
 ```
 
-Todas as rotas exigem JWT válido no header `Authorization: Bearer <token>`.
+Todas as rotas exigem, no header `Authorization: Bearer <token>`, um token de workspace de uma pessoa (claims `workspace_id` e `role`),
+obtido por token exchange no ms-auth. Só aparecem os eventos desse workspace: um evento de outro responde 404, e tokens de login ou
+de aplicação recebem 403.
 
 ### Endpoints
 
@@ -132,6 +134,7 @@ O campo `payload` armazena o evento completo em JSONB para rastreabilidade futur
 | Coluna        | Tipo          | Descrição                            |
 |---------------|---------------|--------------------------------------|
 | `id`          | `UUID`        | PK gerada pelo banco                 |
+| `workspace_id`| `UUID`        | Workspace do evento; vazio nos antigos que não o informavam, que não aparecem nas consultas |
 | `source`      | `VARCHAR(32)` | Origem do evento (`AuditSource`)     |
 | `action`      | `VARCHAR(32)` | Ação realizada                       |
 | `actor_id`    | `VARCHAR(255)`| Quem realizou a ação                 |

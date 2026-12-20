@@ -24,13 +24,14 @@ public class FlagEventConsumer {
 
     @KafkaListener(topics = "${audit.kafka.topics.flag-events}", groupId = "${spring.kafka.consumer.group-id}")
     public void consume(FlagEventDto event) {
-        log.info("Received flag event [action={}, flagName={}, actorId={}]",
-                event.action(), event.flagName(), event.actorId());
+        log.info("Received flag event [action={}, workspaceId={}, flagName={}, actorId={}]",
+                event.action(), event.workspaceId(), event.flagName(), event.actorId());
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> payload = objectMapper.convertValue(event, Map.class);
             saveAuditEventUseCase.save(AuditEvent.builder()
                     .id(UUID.randomUUID())
+                    .workspaceId(event.workspaceId())
                     .source(AuditSource.FLAG_EVENT)
                     .action(event.action())
                     .actorId(event.actorId())
@@ -39,8 +40,8 @@ public class FlagEventConsumer {
                     .occurredAt(Instant.now())
                     .build());
         } catch (Exception e) {
-            log.error("Failed to process flag event [action={}, flagName={}]",
-                    event.action(), event.flagName(), e);
+            log.error("Failed to process flag event [action={}, workspaceId={}, flagName={}]",
+                    event.action(), event.workspaceId(), event.flagName(), e);
         }
     }
 }

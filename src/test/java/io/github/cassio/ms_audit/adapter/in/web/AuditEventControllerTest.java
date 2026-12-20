@@ -6,6 +6,7 @@ import io.github.cassio.ms_audit.application.port.in.QueryAuditEventsUseCase;
 import io.github.cassio.ms_audit.domain.audit.AuditEvent;
 import io.github.cassio.ms_audit.domain.audit.AuditSource;
 import io.github.cassio.ms_audit.domain.exception.AuditEventNotFoundException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -13,7 +14,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -33,11 +35,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, GlobalExceptionHandler.class, CorrelatorFilter.class})
 class AuditEventControllerTest {
 
+    private static final UUID WORKSPACE = UUID.randomUUID();
+
     @Autowired
     private MockMvc mockMvc;
 
     @MockitoBean
     private QueryAuditEventsUseCase useCase;
+
+    @MockitoBean
+    private JwtDecoder jwtDecoder;
+
+    @BeforeEach
+    void setUp() {
+        when(jwtDecoder.decode("token")).thenReturn(Jwt.withTokenValue("token").header("alg", "none")
+                .subject("ana").claim("workspace_id", WORKSPACE.toString()).claim("role", "VIEWER").build());
+    }
 
     private AuditEvent event(UUID id, AuditSource source, String action, String actorId, String resourceId) {
         return AuditEvent.builder()
@@ -54,13 +67,12 @@ class AuditEventControllerTest {
     // ── GET /events ───────────────────────────────────────────────────────────
 
     @Test
-    @WithMockUser
     void shouldListEventsAndReturn200() throws Exception {
         UUID id = UUID.randomUUID();
         when(useCase.findAll(any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(event(id, AuditSource.FLAG_EVENT, "CREATED", "user-1", "my-flag"))));
 
-        mockMvc.perform(get("/events"))
+        mockMvc.perform(get("/events").header("Authorization", "Bearer token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(1))
                 .andExpect(jsonPath("$.content[0].source").value("FLAG_EVENT"))
@@ -71,13 +83,12 @@ class AuditEventControllerTest {
     }
 
     @Test
-    @WithMockUser
     void shouldReturnThePaginationInAStableFormat() throws Exception {
         var events = List.of(event(UUID.randomUUID(), AuditSource.FLAG_EVENT, "CREATED", "user-1", "my-flag"));
         when(useCase.findAll(any(), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(events, PageRequest.of(1, 2), 3));
 
-        mockMvc.perform(get("/events"))
+        mockMvc.perform(get("/events").header("Authorization", "Bearer token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.number").value(1))
                 .andExpect(jsonPath("$.page.size").value(2))
@@ -87,11 +98,10 @@ class AuditEventControllerTest {
     }
 
     @Test
-    @WithMockUser
     void shouldReturnEmptyPageWhenNoEventsMatch() throws Exception {
         when(useCase.findAll(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        mockMvc.perform(get("/events").param("action", "DELETED"))
+        mockMvc.perform(get("/events").param("action", "DELETED").header("Authorization", "Bearer token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content.length()").value(0));
     }
@@ -99,12 +109,11 @@ class AuditEventControllerTest {
     // ── GET /events/{id} ──────────────────────────────────────────────────────
 
     @Test
-    @WithMockUser
     void shouldReturnEventByIdAndReturn200() throws Exception {
         UUID id = UUID.randomUUID();
-        when(useCase.findById(id)).thenReturn(event(id, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com"));
+        when(useCase.findById(WORKSPACE, id)).thenReturn(event(id, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com"));
 
-        mockMvc.perform(get("/events/{id}", id))
+        mockMvc.perform(get("/events/{id}", id).header("Authorization", "Bearer token"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id.toString()))
                 .andExpect(jsonPath("$.source").value("USER_INVITED"))
@@ -112,12 +121,11 @@ class AuditEventControllerTest {
     }
 
     @Test
-    @WithMockUser
     void shouldReturn404WhenEventNotFound() throws Exception {
         UUID id = UUID.randomUUID();
-        when(useCase.findById(id)).thenThrow(AuditEventNotFoundException.notFound(id));
+        when(useCase.findById(WORKSPACE, id)).thenThrow(AuditEventNotFoundException.notFound(id));
 
-        mockMvc.perform(get("/events/{id}", id))
+        mockMvc.perform(get("/events/{id}", id).header("Authorization", "Bearer token"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }
@@ -125,11 +133,10 @@ class AuditEventControllerTest {
     // ── Correlator ────────────────────────────────────────────────────────────
 
     @Test
-    @WithMockUser
     void shouldReuseCorrelatorFromRequestHeader() throws Exception {
         when(useCase.findAll(any(), any(Pageable.class))).thenReturn(new PageImpl<>(List.of()));
 
-        mockMvc.perform(get("/events").header(CorrelatorFilter.HEADER, "my-correlator"))
+        mockMvc.perform(get("/events").header(CorrelatorFilter.HEADER, "my-correlator").header("Authorization", "Bearer token"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(CorrelatorFilter.HEADER, "my-correlator"));
     }
@@ -137,17 +144,15 @@ class AuditEventControllerTest {
     // ── Request errors ────────────────────────────────────────────────────────
 
     @Test
-    @WithMockUser
     void shouldReturn400WhenTheIdIsNotAUuid() throws Exception {
-        mockMvc.perform(get("/events/{id}", "abc"))
+        mockMvc.perform(get("/events/{id}", "abc").header("Authorization", "Bearer token"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }
 
     @Test
-    @WithMockUser
     void shouldReturn404ForAnUnknownPath() throws Exception {
-        mockMvc.perform(get("/unknown"))
+        mockMvc.perform(get("/unknown").header("Authorization", "Bearer token"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }

@@ -26,12 +26,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import({TestcontainersConfiguration.class, AuditEventPersistenceAdapter.class})
 class AuditEventPersistenceAdapterTest {
 
+    private static final UUID WORKSPACE = UUID.randomUUID();
+
     @Autowired
     private AuditEventPersistenceAdapter adapter;
 
     private AuditEvent newEvent(AuditSource source, String action, String actorId, String resourceId, Instant occurredAt) {
         return AuditEvent.builder()
                 .id(UUID.randomUUID())
+                .workspaceId(WORKSPACE)
                 .source(source)
                 .action(action)
                 .actorId(actorId)
@@ -47,7 +50,7 @@ class AuditEventPersistenceAdapterTest {
     void shouldSaveAndFindEventById() {
         AuditEvent saved = adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "user-1", "my-flag", Instant.now()));
 
-        Optional<AuditEvent> found = adapter.findById(saved.getId());
+        Optional<AuditEvent> found = adapter.findById(WORKSPACE, saved.getId());
 
         assertThat(found).isPresent();
         assertThat(found.get().getSource()).isEqualTo(AuditSource.FLAG_EVENT);
@@ -58,7 +61,7 @@ class AuditEventPersistenceAdapterTest {
 
     @Test
     void shouldReturnEmptyWhenEventNotFound() {
-        assertThat(adapter.findById(UUID.randomUUID())).isEmpty();
+        assertThat(adapter.findById(WORKSPACE, UUID.randomUUID())).isEmpty();
     }
 
     // ── findAll filters ───────────────────────────────────────────────────────
@@ -68,7 +71,7 @@ class AuditEventPersistenceAdapterTest {
         adapter.save(newEvent(AuditSource.FLAG_EVENT,   "CREATED", "u1", "flag-a", Instant.now()));
         adapter.save(newEvent(AuditSource.USER_INVITED, "INVITED", "u2", "user@x.com", Instant.now()));
 
-        Page<AuditEvent> result = adapter.findAll(AuditSource.FLAG_EVENT, null, null, null, null, null, Pageable.unpaged());
+        Page<AuditEvent> result = adapter.findAll(WORKSPACE, AuditSource.FLAG_EVENT, null, null, null, null, null, Pageable.unpaged());
 
         assertThat(result.getContent()).hasSize(1)
                 .first().extracting(AuditEvent::getSource).isEqualTo(AuditSource.FLAG_EVENT);
@@ -79,7 +82,7 @@ class AuditEventPersistenceAdapterTest {
         adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "u1", "flag-a", Instant.now()));
         adapter.save(newEvent(AuditSource.FLAG_EVENT, "DELETED", "u1", "flag-b", Instant.now()));
 
-        Page<AuditEvent> result = adapter.findAll(null, "DELETED", null, null, null, null, Pageable.unpaged());
+        Page<AuditEvent> result = adapter.findAll(WORKSPACE, null, "DELETED", null, null, null, null, Pageable.unpaged());
 
         assertThat(result.getContent()).hasSize(1)
                 .first().extracting(AuditEvent::getAction).isEqualTo("DELETED");
@@ -90,7 +93,7 @@ class AuditEventPersistenceAdapterTest {
         adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "admin", "flag-a", Instant.now()));
         adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "user-x", "flag-b", Instant.now()));
 
-        Page<AuditEvent> result = adapter.findAll(null, null, "admin", null, null, null, Pageable.unpaged());
+        Page<AuditEvent> result = adapter.findAll(WORKSPACE, null, null, "admin", null, null, null, Pageable.unpaged());
 
         assertThat(result.getContent()).hasSize(1)
                 .first().extracting(AuditEvent::getActorId).isEqualTo("admin");
@@ -101,7 +104,7 @@ class AuditEventPersistenceAdapterTest {
         adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "u1", "flag-target", Instant.now()));
         adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "u1", "flag-other", Instant.now()));
 
-        Page<AuditEvent> result = adapter.findAll(null, null, null, "flag-target", null, null, Pageable.unpaged());
+        Page<AuditEvent> result = adapter.findAll(WORKSPACE, null, null, null, "flag-target", null, null, Pageable.unpaged());
 
         assertThat(result.getContent()).hasSize(1)
                 .first().extracting(AuditEvent::getResourceId).isEqualTo("flag-target");
@@ -113,7 +116,7 @@ class AuditEventPersistenceAdapterTest {
         adapter.save(newEvent(AuditSource.FLAG_EVENT, "OLD",    "u1", "r1", base.minus(10, ChronoUnit.DAYS)));
         adapter.save(newEvent(AuditSource.FLAG_EVENT, "RECENT", "u1", "r2", base.minus(1, ChronoUnit.DAYS)));
 
-        Page<AuditEvent> result = adapter.findAll(null, null, null, null,
+        Page<AuditEvent> result = adapter.findAll(WORKSPACE, null, null, null, null,
                 base.minus(3, ChronoUnit.DAYS), base, Pageable.unpaged());
 
         assertThat(result.getContent()).hasSize(1)
@@ -126,8 +129,17 @@ class AuditEventPersistenceAdapterTest {
         adapter.save(newEvent(AuditSource.USER_INVITED,  "INVITED", "u2", "r2", Instant.now()));
         adapter.save(newEvent(AuditSource.TOKEN_REVOKED, "REVOKED", "u3", "r3", Instant.now()));
 
-        Page<AuditEvent> result = adapter.findAll(null, null, null, null, null, null, Pageable.unpaged());
+        Page<AuditEvent> result = adapter.findAll(WORKSPACE, null, null, null, null, null, null, Pageable.unpaged());
 
         assertThat(result.getContent()).hasSize(3);
+    }
+
+    @Test
+    void shouldHideEventsFromOtherWorkspaces() {
+        AuditEvent saved = adapter.save(newEvent(AuditSource.FLAG_EVENT, "CREATED", "u1", "r1", Instant.now()));
+        UUID otherWorkspace = UUID.randomUUID();
+
+        assertThat(adapter.findAll(otherWorkspace, null, null, null, null, null, null, Pageable.unpaged())).isEmpty();
+        assertThat(adapter.findById(otherWorkspace, saved.getId())).isEmpty();
     }
 }

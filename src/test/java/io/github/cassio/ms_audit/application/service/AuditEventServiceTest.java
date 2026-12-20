@@ -30,6 +30,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class AuditEventServiceTest {
 
+    private static final UUID WORKSPACE = UUID.randomUUID();
+
     @Mock
     private AuditEventRepository repository;
 
@@ -71,21 +73,21 @@ class AuditEventServiceTest {
     void shouldPassAllFiltersToRepositoryAndReturnPage() {
         AuditEvent ev = event(UUID.randomUUID(), AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com");
         Page<AuditEvent> page = new PageImpl<>(List.of(ev));
-        when(repository.findAll(any(), any(), any(), any(), any(), any(), any())).thenReturn(page);
+        when(repository.findAll(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(page);
 
-        AuditQuery query = new AuditQuery(AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com", null, null);
+        AuditQuery query = new AuditQuery(WORKSPACE, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com", null, null);
         Page<AuditEvent> result = service.findAll(query, Pageable.unpaged());
 
-        verify(repository).findAll(AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com", null, null, Pageable.unpaged());
+        verify(repository).findAll(WORKSPACE, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com", null, null, Pageable.unpaged());
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getSource()).isEqualTo(AuditSource.USER_INVITED);
     }
 
     @Test
     void shouldReturnEmptyPageWhenNoEventsMatch() {
-        when(repository.findAll(any(), any(), any(), any(), any(), any(), any())).thenReturn(Page.empty());
+        when(repository.findAll(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(Page.empty());
 
-        Page<AuditEvent> result = service.findAll(new AuditQuery(null, null, null, null, null, null), Pageable.unpaged());
+        Page<AuditEvent> result = service.findAll(new AuditQuery(WORKSPACE, null, null, null, null, null, null), Pageable.unpaged());
 
         assertThat(result).isEmpty();
     }
@@ -96,9 +98,9 @@ class AuditEventServiceTest {
     void shouldReturnEventWhenFound() {
         UUID id = UUID.randomUUID();
         AuditEvent ev = event(id, AuditSource.TOKEN_REVOKED, "REVOKED", "admin", "token-abc");
-        when(repository.findById(id)).thenReturn(Optional.of(ev));
+        when(repository.findById(WORKSPACE, id)).thenReturn(Optional.of(ev));
 
-        AuditEvent result = service.findById(id);
+        AuditEvent result = service.findById(WORKSPACE, id);
 
         assertThat(result.getId()).isEqualTo(id);
         assertThat(result.getSource()).isEqualTo(AuditSource.TOKEN_REVOKED);
@@ -107,9 +109,9 @@ class AuditEventServiceTest {
     @Test
     void shouldThrowWhenEventNotFound() {
         UUID id = UUID.randomUUID();
-        when(repository.findById(id)).thenReturn(Optional.empty());
+        when(repository.findById(WORKSPACE, id)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.findById(id))
+        assertThatThrownBy(() -> service.findById(WORKSPACE, id))
                 .isInstanceOf(AuditEventNotFoundException.class);
     }
 }

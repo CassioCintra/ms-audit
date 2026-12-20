@@ -31,6 +31,9 @@ public class AuditEventEntity {
     @Column(nullable = false, updatable = false)
     private UUID id;
 
+    @Column(name = "workspace_id", updatable = false)
+    private UUID workspaceId;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 32)
     private AuditSource source;
@@ -54,6 +57,7 @@ public class AuditEventEntity {
     public static AuditEventEntity from(AuditEvent event) {
         return AuditEventEntity.builder()
                 .id(event.getId())
+                .workspaceId(event.getWorkspaceId())
                 .source(event.getSource())
                 .action(event.getAction())
                 .actorId(event.getActorId())
@@ -66,6 +70,7 @@ public class AuditEventEntity {
     public AuditEvent toDomain() {
         return AuditEvent.builder()
                 .id(id)
+                .workspaceId(workspaceId)
                 .source(source)
                 .action(action)
                 .actorId(actorId)
