@@ -24,8 +24,8 @@ public class AuditEventService implements SaveAuditEventUseCase, QueryAuditEvent
     @Override
     @Transactional
     public void save(AuditEvent event) {
-        log.debug("Saving audit event [workspaceId={}, source={}, action={}, actorId={}, resourceId={}]",
-                event.getWorkspaceId(), event.getSource(), event.getAction(), event.getActorId(), event.getResourceId());
+        log.debug("Saving audit event [workspaceId={}, source={}, action={}, actorId={}]",
+                event.getWorkspaceId(), event.getSource(), event.getAction(), event.getActorId());
         if (repository.save(event)) {
             log.info("Audit event saved [id={}, source={}, action={}]", event.getId(), event.getSource(), event.getAction());
         } else {
@@ -35,9 +35,8 @@ public class AuditEventService implements SaveAuditEventUseCase, QueryAuditEvent
 
     @Override
     public Page<AuditEvent> findAll(AuditQuery query, Pageable pageable) {
-        log.debug("Querying audit events [workspaceId={}, source={}, action={}, actorId={}, resourceId={}, from={}, to={}]",
-                query.workspaceId(), query.source(), query.action(), query.actorId(),
-                query.resourceId(), query.from(), query.to());
+        log.debug("Querying audit events [workspaceId={}, source={}, action={}, actorId={}, from={}, to={}]",
+                query.workspaceId(), query.source(), query.action(), query.actorId(), query.from(), query.to());
         return repository.findAll(
                 query.workspaceId(), query.source(), query.action(), query.actorId(),
                 query.resourceId(), query.from(), query.to(), pageable);

@@ -44,6 +44,9 @@ public class AuditEventEntity {
     @Column(name = "actor_id")
     private String actorId;
 
+    @Column(name = "actor_name")
+    private String actorName;
+
     @Column(name = "resource_id")
     private String resourceId;
 
@@ -63,6 +66,7 @@ public class AuditEventEntity {
                 .source(source)
                 .action(action)
                 .actorId(actorId)
+                .actorName(actorName)
                 .resourceId(resourceId)
                 .payload(payload)
                 .occurredAt(occurredAt)

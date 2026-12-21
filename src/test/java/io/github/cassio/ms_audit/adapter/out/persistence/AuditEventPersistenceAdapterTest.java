@@ -39,6 +39,7 @@ class AuditEventPersistenceAdapterTest {
                 .source(source)
                 .action(action)
                 .actorId(actorId)
+                .actorName(actorId == null ? null : "Name of " + actorId)
                 .resourceId(resourceId)
                 .payload(Map.of("key", "value"))
                 .occurredAt(occurredAt)
@@ -58,6 +59,7 @@ class AuditEventPersistenceAdapterTest {
         assertThat(found.get().getSource()).isEqualTo(AuditSource.FLAG_EVENT);
         assertThat(found.get().getAction()).isEqualTo("CREATED");
         assertThat(found.get().getActorId()).isEqualTo("user-1");
+        assertThat(found.get().getActorName()).isEqualTo("Name of user-1");
         assertThat(found.get().getResourceId()).isEqualTo("my-flag");
     }
 

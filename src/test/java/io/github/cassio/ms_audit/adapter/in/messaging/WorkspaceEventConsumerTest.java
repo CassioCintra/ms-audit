@@ -40,7 +40,7 @@ class WorkspaceEventConsumerTest {
         Map<String, Object> details = Map.of("previousRole", "VIEWER", "role", "EDITOR");
 
         consumer.consume(new WorkspaceEventDto(eventId, occurredAt, "my-correlator", workspace,
-                "MEMBER_ROLE_CHANGED", "ana", "bob", details), null);
+                "MEMBER_ROLE_CHANGED", "ana", "Ana Lima", "bob", details), null);
 
         var captor = ArgumentCaptor.forClass(AuditEvent.class);
         verify(saveAuditEventUseCase).save(captor.capture());
@@ -50,6 +50,7 @@ class WorkspaceEventConsumerTest {
         assertThat(saved.getSource()).isEqualTo(AuditSource.WORKSPACE_EVENT);
         assertThat(saved.getAction()).isEqualTo("MEMBER_ROLE_CHANGED");
         assertThat(saved.getActorId()).isEqualTo("ana");
+        assertThat(saved.getActorName()).isEqualTo("Ana Lima");
         assertThat(saved.getResourceId()).isEqualTo("bob");
         assertThat(saved.getOccurredAt()).isEqualTo(occurredAt);
         assertThat(saved.getCorrelator()).isEqualTo("my-correlator");
