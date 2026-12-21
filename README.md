@@ -190,6 +190,10 @@ src/main/java/io/github/cassio/ms_audit/
         └── persistence/ # AuditEventEntity, AuditEventJpaRepository, AuditEventPersistenceAdapter
 ```
 
+## No cluster
+
+As variáveis que não são segredo ficam em `k8s/common.env`. Para mudar só um valor, faça o merge na `main` com um commit `chore` (não gera versão) e rode o job `deploy` do Jenkins com o serviço e a versão em branco. Todo deploy, automático ou manual, usa as variáveis da `main` daquele momento. Senhas e secrets vêm dos Secrets do cluster.
+
 ## Testes
 
 ```bash
