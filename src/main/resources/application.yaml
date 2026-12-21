@@ -35,6 +35,8 @@ spring:
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      observation-enabled: true
 
 audit:
   kafka:
@@ -50,7 +52,7 @@ audit:
 
 logging:
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{correlator}] %-5level %logger{0} - %msg%n"
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%X{correlator}] [%X{traceId:-}] %-5level %logger{0} - %msg%n"
   level:
     io.github.cassio: DEBUG
 
@@ -62,6 +64,12 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: 1.0
 
 info:
   app:
