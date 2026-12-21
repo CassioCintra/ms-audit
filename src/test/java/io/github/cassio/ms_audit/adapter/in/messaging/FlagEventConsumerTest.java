@@ -50,7 +50,7 @@ class FlagEventConsumerTest {
         FlagEventDto event = new FlagEventDto(
                 null, null, null, WORKSPACE, "my-flag", "billing", "BOOLEAN", null,
                 Map.of("prod", true), null, List.of("tag1"), null, null,
-                true, "CREATED", "user-123");
+                true, "CREATED", "user-123", "Ana Lima");
 
 
         consumer.consume(event, ORIGIN);
@@ -63,6 +63,7 @@ class FlagEventConsumerTest {
         assertThat(saved.getWorkspaceId()).isEqualTo(WORKSPACE);
         assertThat(saved.getAction()).isEqualTo("CREATED");
         assertThat(saved.getActorId()).isEqualTo("user-123");
+        assertThat(saved.getActorName()).isEqualTo("Ana Lima");
         assertThat(saved.getResourceId()).isEqualTo("my-flag");
         assertThat(saved.getOccurredAt()).isEqualTo(Instant.ofEpochMilli(1_766_000_000_000L));
         assertThat(saved.getPayload()).doesNotContainKeys("eventId", "occurredAt", "correlator", "environment");
@@ -73,7 +74,7 @@ class FlagEventConsumerTest {
         FlagEventDto event = new FlagEventDto(
                 null, null, null, WORKSPACE, "old-flag", "orders", "BOOLEAN", null,
                 Map.of(), null, List.of(), null, null,
-                false, "DELETED", "admin-456");
+                false, "DELETED", "admin-456", null);
 
 
         consumer.consume(event, ORIGIN);
@@ -89,7 +90,7 @@ class FlagEventConsumerTest {
     @Test
     void shouldGiveTheSameIdToTheSameRecordWhenTheEventHasNone() {
         var event = new FlagEventDto(null, null, null, WORKSPACE, "my-flag", "billing", "BOOLEAN", null,
-                Map.of(), null, List.of(), null, null, true, "CREATED", "ana");
+                Map.of(), null, List.of(), null, null, true, "CREATED", "ana", null);
 
         consumer.consume(event, ORIGIN);
         consumer.consume(event, ORIGIN);
@@ -105,7 +106,7 @@ class FlagEventConsumerTest {
         doThrow(new IllegalStateException()).when(saveAuditEventUseCase).save(any());
 
         assertThatThrownBy(() -> consumer.consume(new FlagEventDto(null, null, null, WORKSPACE, "my-flag", "billing",
-                "BOOLEAN", null, Map.of(), null, List.of(), null, null, true, "CREATED", "ana"), ORIGIN))
+                "BOOLEAN", null, Map.of(), null, List.of(), null, null, true, "CREATED", "ana", null), ORIGIN))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

@@ -14,6 +14,7 @@ public record UserInvitedEventDto(
         String correlator,
         String action,
         String actorId,
+        String actorName,
         UUID workspaceId,
         String inviteeEmail,
         String role,

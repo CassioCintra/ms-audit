@@ -16,6 +16,7 @@ public record WorkspaceEventDto(
         UUID workspaceId,
         String action,
         String actorId,
+        String actorName,
         String resourceId,
         Map<String, Object> details
 ) {}

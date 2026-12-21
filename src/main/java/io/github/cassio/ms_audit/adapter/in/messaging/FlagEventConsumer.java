@@ -36,6 +36,7 @@ public class FlagEventConsumer {
                     .source(AuditSource.FLAG_EVENT)
                     .action(event.action())
                     .actorId(event.actorId())
+                    .actorName(event.actorName())
                     .resourceId(event.flagName())
                     .payload(payload)
                     .occurredAt(EventIdentity.momentOf(event.occurredAt(), origin))

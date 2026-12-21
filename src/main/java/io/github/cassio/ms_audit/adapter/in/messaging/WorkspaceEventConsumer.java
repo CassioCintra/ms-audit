@@ -36,6 +36,7 @@ public class WorkspaceEventConsumer {
                     .source(AuditSource.WORKSPACE_EVENT)
                     .action(event.action())
                     .actorId(event.actorId())
+                    .actorName(event.actorName())
                     .resourceId(event.resourceId())
                     .payload(payload)
                     .occurredAt(EventIdentity.momentOf(event.occurredAt(), origin))

@@ -26,8 +26,8 @@ public class UserInvitedEventConsumer {
     @KafkaListener(topics = "${audit.kafka.topics.user-invited}", groupId = "${spring.kafka.consumer.group-id}")
     public void consume(UserInvitedEventDto event, ConsumerRecordMetadata origin) {
         try (var ignored = MDC.putCloseable(CorrelatorFilter.MDC_KEY, event.correlator())) {
-            log.info("Received invite event [action={}, workspaceId={}, inviteeEmail={}, actorId={}]",
-                    event.action(), event.workspaceId(), event.inviteeEmail(), event.performedBy());
+            log.info("Received invite event [action={}, workspaceId={}, actorId={}]",
+                    event.action(), event.workspaceId(), event.performedBy());
             @SuppressWarnings("unchecked")
             Map<String, Object> payload = objectMapper.convertValue(event, Map.class);
             saveAuditEventUseCase.save(AuditEvent.builder()
@@ -36,6 +36,7 @@ public class UserInvitedEventConsumer {
                     .source(AuditSource.USER_INVITED)
                     .action(event.action())
                     .actorId(event.performedBy())
+                    .actorName(event.actorName())
                     .resourceId(event.inviteeEmail())
                     .payload(payload)
                     .occurredAt(EventIdentity.momentOf(event.happenedAt(), origin))

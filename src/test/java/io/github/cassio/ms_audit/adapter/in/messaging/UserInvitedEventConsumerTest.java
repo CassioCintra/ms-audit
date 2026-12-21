@@ -43,7 +43,7 @@ class UserInvitedEventConsumerTest {
     void shouldSaveAuditEventWithCorrectFieldsWhenUserInvitedEventReceived() {
         Instant invitedAt = Instant.parse("2026-01-15T10:00:00Z");
         UserInvitedEventDto event = new UserInvitedEventDto(
-                null, null, null, "INVITED", null, WORKSPACE, "new@user.com", "EDITOR", "admin@co.com", invitedAt, null, null);
+                null, null, null, "INVITED", null, null, WORKSPACE, "new@user.com", "EDITOR", "admin@co.com", invitedAt, null, null);
 
 
         consumer.consume(event, ORIGIN);
@@ -63,7 +63,7 @@ class UserInvitedEventConsumerTest {
     @Test
     void shouldUseTheMomentOfTheRecordWhenInvitedAtIsNull() {
         UserInvitedEventDto event = new UserInvitedEventDto(
-                null, null, null, "INVITED", null, WORKSPACE, "new@user.com", "VIEWER", "admin@co.com", null, null, null);
+                null, null, null, "INVITED", null, null, WORKSPACE, "new@user.com", "VIEWER", "admin@co.com", null, null, null);
 
 
         consumer.consume(event, ORIGIN);
@@ -77,7 +77,7 @@ class UserInvitedEventConsumerTest {
     void shouldRecordWhoRevokedTheInvite() {
         Instant revokedAt = Instant.parse("2026-12-19T10:00:00Z");
         UserInvitedEventDto event = new UserInvitedEventDto(
-                null, null, null, "REVOKED", null, WORKSPACE, "new@user.com", "EDITOR", null, null, "other-admin", revokedAt);
+                null, null, null, "REVOKED", null, null, WORKSPACE, "new@user.com", "EDITOR", null, null, "other-admin", revokedAt);
 
         consumer.consume(event, ORIGIN);
 
@@ -97,13 +97,14 @@ class UserInvitedEventConsumerTest {
         UUID eventId = UUID.randomUUID();
         Instant occurredAt = Instant.parse("2026-12-20T10:00:00Z");
 
-        consumer.consume(new UserInvitedEventDto(eventId, occurredAt, "my-correlator", "ACCEPTED", "bob", WORKSPACE,
+        consumer.consume(new UserInvitedEventDto(eventId, occurredAt, "my-correlator", "ACCEPTED", "bob", "Bob Reis", WORKSPACE,
                 "bob@example.com", "EDITOR", "ana", Instant.EPOCH, null, null), ORIGIN);
 
         ArgumentCaptor<AuditEvent> captor = ArgumentCaptor.forClass(AuditEvent.class);
         verify(saveAuditEventUseCase).save(captor.capture());
         assertThat(captor.getValue().getId()).isEqualTo(eventId);
         assertThat(captor.getValue().getActorId()).isEqualTo("bob");
+        assertThat(captor.getValue().getActorName()).isEqualTo("Bob Reis");
         assertThat(captor.getValue().getOccurredAt()).isEqualTo(occurredAt);
         assertThat(captor.getValue().getCorrelator()).isEqualTo("my-correlator");
     }

@@ -24,7 +24,7 @@ public class AuditEventPersistenceAdapter implements AuditEventRepository {
     public boolean save(AuditEvent event) {
         return jpaRepository.insertIfAbsent(
                 event.getId(), event.getWorkspaceId(), event.getSource().name(), event.getAction(),
-                event.getActorId(), event.getResourceId(), jsonMapper.writeValueAsString(event.getPayload()),
+                event.getActorId(), event.getActorName(), event.getResourceId(), jsonMapper.writeValueAsString(event.getPayload()),
                 event.getOccurredAt(), event.getCorrelator()) > 0;
     }
 

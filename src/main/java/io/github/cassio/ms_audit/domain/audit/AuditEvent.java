@@ -16,6 +16,7 @@ public class AuditEvent {
     private final AuditSource source;
     private final String action;
     private final String actorId;
+    private final String actorName;
     private final String resourceId;
     private final Map<String, Object> payload;
     private final Instant occurredAt;

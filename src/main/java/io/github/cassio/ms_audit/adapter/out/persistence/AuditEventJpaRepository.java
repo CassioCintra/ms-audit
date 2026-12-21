@@ -16,9 +16,9 @@ public interface AuditEventJpaRepository extends JpaRepository<AuditEventEntity,
 
     @Modifying(clearAutomatically = true)
     @Query(nativeQuery = true, value = """
-            INSERT INTO audit_events (id, workspace_id, source, action, actor_id, resource_id, payload, occurred_at, correlator)
+            INSERT INTO audit_events (id, workspace_id, source, action, actor_id, actor_name, resource_id, payload, occurred_at, correlator)
             VALUES (:id, CAST(:workspaceId AS uuid), :source, CAST(:action AS varchar), CAST(:actorId AS varchar),
-                    CAST(:resourceId AS varchar), CAST(:payload AS jsonb), :occurredAt, CAST(:correlator AS varchar))
+                    CAST(:actorName AS varchar), CAST(:resourceId AS varchar), CAST(:payload AS jsonb), :occurredAt, CAST(:correlator AS varchar))
             ON CONFLICT (id) DO NOTHING
             """)
     int insertIfAbsent(
@@ -27,6 +27,7 @@ public interface AuditEventJpaRepository extends JpaRepository<AuditEventEntity,
             @Param("source") String source,
             @Param("action") String action,
             @Param("actorId") String actorId,
+            @Param("actorName") String actorName,
             @Param("resourceId") String resourceId,
             @Param("payload") String payload,
             @Param("occurredAt") Instant occurredAt,

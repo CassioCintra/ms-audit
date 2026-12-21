@@ -26,5 +26,6 @@ public record FlagEventDto(
         LocalDate expiresAt,
         boolean enabled,
         String action,
-        String actorId
+        String actorId,
+        String actorName
 ) {}

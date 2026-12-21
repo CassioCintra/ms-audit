@@ -71,7 +71,7 @@ de aplicação recebem 403.
 |--------------|--------------|-------------------------------------------------|
 | `source`     | `AuditSource`| `FLAG_EVENT`, `USER_INVITED`, `WORKSPACE_EVENT`, `TOKEN_REVOKED` |
 | `action`     | `String`     | ex: `CREATED`, `DELETED`, `INVITED`, `REVOKED`  |
-| `actorId`    | `String`     | ID ou email de quem realizou a ação             |
+| `actorId`    | `String`     | UUID de quem realizou a ação (o `sub` do token) |
 | `resourceId` | `String`     | Identificador do recurso afetado                |
 | `from`       | `Instant`    | Início do período (ISO-8601)                    |
 | `to`         | `Instant`    | Fim do período (ISO-8601)                       |
@@ -105,7 +105,8 @@ GET /audit/v1/events/550e8400-e29b-41d4-a716-446655440000
   "id": "550e8400-e29b-41d4-a716-446655440000",
   "source": "FLAG_EVENT",
   "action": "CREATED",
-  "actorId": "user-123",
+  "actorId": "5b1f2f9e-1c7a-4d3e-9b8a-2f6c1d0e4a71",
+  "actorName": "Ana Lima",
   "resourceId": "checkout_v2",
   "payload": {
     "flagName": "checkout_v2",
@@ -135,11 +136,14 @@ Formato de `workspace.events`; `details` traz o que for próprio da ação, como
   "correlator": "a1b2c3",
   "workspaceId": "7a1c0e2e-4d5b-4c8e-9f10-2b3c4d5e6f70",
   "action": "MEMBER_ROLE_CHANGED",
-  "actorId": "ana",
-  "resourceId": "bob",
-  "details": {"previousRole": "VIEWER", "role": "EDITOR"}
+  "actorId": "5b1f2f9e-1c7a-4d3e-9b8a-2f6c1d0e4a71",
+  "actorName": "Ana Lima",
+  "resourceId": "0c9d8e7f-6a5b-4c3d-8e2f-1a0b9c8d7e6f",
+  "details": {"memberName": "Bob Reis", "previousRole": "VIEWER", "role": "EDITOR"}
 }
 ```
+
+Todo evento traz `actorName`, o nome de quem fez a ação naquele momento; ele vai para a coluna `actor_name` (migração `V4`) e para a resposta de `GET /events`. Os logs não levam e-mail.
 
 O campo `payload` armazena o evento completo em JSONB para rastreabilidade futura.
 
