@@ -58,6 +58,9 @@ Todas as rotas exigem, no header `Authorization: Bearer <token>`, um token de wo
 obtido por token exchange no ms-auth. Só aparecem os eventos desse workspace: um evento de outro responde 404, e tokens de login ou
 de aplicação recebem 403.
 
+Os eventos de convite (`USER_INVITED`) trazem o e-mail de quem foi convidado e só aparecem para ADMIN. Para EDITOR e VIEWER eles ficam
+fora da lista e respondem 404 pelo id.
+
 ### Endpoints
 
 | Método | Rota            | Descrição                              |

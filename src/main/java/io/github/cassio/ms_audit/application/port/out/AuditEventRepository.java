@@ -16,5 +16,5 @@ public interface AuditEventRepository {
     Optional<AuditEvent> findById(UUID workspaceId, UUID id);
 
     Page<AuditEvent> findAll(UUID workspaceId, AuditSource source, String action, String actorId,
-                             String resourceId, Instant from, Instant to, Pageable pageable);
+                             String resourceId, Instant from, Instant to, boolean includeInvites, Pageable pageable);
 }
