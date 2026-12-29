@@ -25,6 +25,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -70,21 +71,21 @@ class AuditEventServiceTest {
     void shouldPassAllFiltersToRepositoryAndReturnPage() {
         AuditEvent ev = event(UUID.randomUUID(), AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com");
         Page<AuditEvent> page = new PageImpl<>(List.of(ev));
-        when(repository.findAll(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(page);
+        when(repository.findAll(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any())).thenReturn(page);
 
-        AuditQuery query = new AuditQuery(WORKSPACE, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com", null, null);
+        AuditQuery query = new AuditQuery(WORKSPACE, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com", null, null, true);
         Page<AuditEvent> result = service.findAll(query, Pageable.unpaged());
 
-        verify(repository).findAll(WORKSPACE, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com", null, null, Pageable.unpaged());
+        verify(repository).findAll(WORKSPACE, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com", null, null, true, Pageable.unpaged());
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getContent().get(0).getSource()).isEqualTo(AuditSource.USER_INVITED);
     }
 
     @Test
     void shouldReturnEmptyPageWhenNoEventsMatch() {
-        when(repository.findAll(any(), any(), any(), any(), any(), any(), any(), any())).thenReturn(Page.empty());
+        when(repository.findAll(any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any())).thenReturn(Page.empty());
 
-        Page<AuditEvent> result = service.findAll(new AuditQuery(WORKSPACE, null, null, null, null, null, null), Pageable.unpaged());
+        Page<AuditEvent> result = service.findAll(new AuditQuery(WORKSPACE, null, null, null, null, null, null, false), Pageable.unpaged());
 
         assertThat(result).isEmpty();
     }
@@ -97,10 +98,21 @@ class AuditEventServiceTest {
         AuditEvent ev = event(id, AuditSource.TOKEN_REVOKED, "REVOKED", "admin", "token-abc");
         when(repository.findById(WORKSPACE, id)).thenReturn(Optional.of(ev));
 
-        AuditEvent result = service.findById(WORKSPACE, id);
+        AuditEvent result = service.findById(WORKSPACE, id, true);
 
         assertThat(result.getId()).isEqualTo(id);
         assertThat(result.getSource()).isEqualTo(AuditSource.TOKEN_REVOKED);
+    }
+
+    @Test
+    void shouldHideAnInviteWhenInvitesAreNotIncluded() {
+        var id = UUID.randomUUID();
+        var invite = event(id, AuditSource.USER_INVITED, "INVITED", "admin", "user@test.com");
+        when(repository.findById(WORKSPACE, id)).thenReturn(Optional.of(invite));
+
+        assertThat(service.findById(WORKSPACE, id, true)).isEqualTo(invite);
+        assertThatThrownBy(() -> service.findById(WORKSPACE, id, false))
+                .isInstanceOf(AuditEventNotFoundException.class);
     }
 
     @Test
@@ -108,7 +120,7 @@ class AuditEventServiceTest {
         UUID id = UUID.randomUUID();
         when(repository.findById(WORKSPACE, id)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.findById(WORKSPACE, id))
+        assertThatThrownBy(() -> service.findById(WORKSPACE, id, true))
                 .isInstanceOf(AuditEventNotFoundException.class);
     }
 }

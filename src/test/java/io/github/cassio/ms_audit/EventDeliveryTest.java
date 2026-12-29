@@ -138,7 +138,7 @@ class EventDeliveryTest {
     }
 
     private List<AuditEvent> recorded() {
-        return repository.findAll(workspace, null, null, null, null, null, null, Pageable.unpaged()).getContent();
+        return repository.findAll(workspace, null, null, null, null, null, null, true, Pageable.unpaged()).getContent();
     }
 
     private List<String> recordedFlags() {

@@ -42,7 +42,7 @@ class WorkspaceIsolationTest {
 
     @BeforeEach
     void setUp() {
-        givenToken("workspace", Map.of("workspace_id", workspace.toString(), "role", "VIEWER"));
+        givenToken("workspace", Map.of("workspace_id", workspace.toString(), "role", "ADMIN"));
         givenToken("other-workspace", Map.of("workspace_id", otherWorkspace.toString(), "role", "ADMIN"));
     }
 
@@ -71,6 +71,23 @@ class WorkspaceIsolationTest {
         String id = JsonPath.read(getAs("workspace", "/events").andReturn().getResponse().getContentAsString(), "$.content[0].id");
         getAs("workspace", "/events/" + id).andExpect(status().isOk());
         getAs("other-workspace", "/events/" + id).andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"EDITOR", "VIEWER"})
+    void shouldShowInvitesOnlyToAdmins(String role) throws Exception {
+        givenToken("member", Map.of("workspace_id", workspace.toString(), "role", role));
+        kafkaTemplate.send("user.invited",
+                "{\"workspaceId\":\"%s\",\"inviteeEmail\":\"bob@example.com\",\"action\":\"INVITED\"}".formatted(workspace));
+
+        await().untilAsserted(() -> getAs("workspace", "/events").andExpect(jsonPath("$.content", hasSize(1))));
+        String id = JsonPath.read(getAs("workspace", "/events").andReturn().getResponse().getContentAsString(), "$.content[0].id");
+
+        getAs("member", "/events").andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(0)))
+                .andExpect(jsonPath("$.page.totalElements").value(0));
+        getAs("member", "/events?source=USER_INVITED").andExpect(jsonPath("$.content", hasSize(0)));
+        getAs("member", "/events/" + id).andExpect(status().isNotFound());
     }
 
     @ParameterizedTest

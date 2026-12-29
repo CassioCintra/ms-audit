@@ -4,6 +4,7 @@ import io.github.cassio.ms_audit.application.port.in.QueryAuditEventsUseCase;
 import io.github.cassio.ms_audit.application.port.in.SaveAuditEventUseCase;
 import io.github.cassio.ms_audit.application.port.out.AuditEventRepository;
 import io.github.cassio.ms_audit.domain.audit.AuditEvent;
+import io.github.cassio.ms_audit.domain.audit.AuditSource;
 import io.github.cassio.ms_audit.domain.exception.AuditEventNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -39,13 +40,14 @@ public class AuditEventService implements SaveAuditEventUseCase, QueryAuditEvent
                 query.workspaceId(), query.source(), query.action(), query.actorId(), query.from(), query.to());
         return repository.findAll(
                 query.workspaceId(), query.source(), query.action(), query.actorId(),
-                query.resourceId(), query.from(), query.to(), pageable);
+                query.resourceId(), query.from(), query.to(), query.includeInvites(), pageable);
     }
 
     @Override
-    public AuditEvent findById(UUID workspaceId, UUID id) {
+    public AuditEvent findById(UUID workspaceId, UUID id, boolean includeInvites) {
         log.debug("Finding audit event [workspaceId={}, id={}]", workspaceId, id);
         return repository.findById(workspaceId, id)
+                .filter(event -> includeInvites || event.getSource() != AuditSource.USER_INVITED)
                 .orElseThrow(() -> AuditEventNotFoundException.notFound(id));
     }
 }

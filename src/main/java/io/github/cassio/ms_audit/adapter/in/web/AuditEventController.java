@@ -46,7 +46,7 @@ public class AuditEventController {
         log.debug("Listing events [workspaceId={}, source={}, action={}, actorId={}, page={}]",
                 workspaceId, source, action, actorId, pageable.getPageNumber());
         return new PagedModel<>(queryAuditEventsUseCase
-                .findAll(new AuditQuery(workspaceId, source, action, actorId, resourceId, from, to), pageable)
+                .findAll(new AuditQuery(workspaceId, source, action, actorId, resourceId, from, to, isAdmin(token)), pageable)
                 .map(AuditEventResponse::from));
     }
 
@@ -54,10 +54,14 @@ public class AuditEventController {
     public AuditEventResponse getEvent(@AuthenticationPrincipal Jwt token, @PathVariable UUID id) {
         UUID workspaceId = workspaceOf(token);
         log.debug("Fetching event [workspaceId={}, id={}]", workspaceId, id);
-        return AuditEventResponse.from(queryAuditEventsUseCase.findById(workspaceId, id));
+        return AuditEventResponse.from(queryAuditEventsUseCase.findById(workspaceId, id, isAdmin(token)));
     }
 
     private static UUID workspaceOf(Jwt token) {
         return WorkspaceClaim.of(token).orElseThrow();
+    }
+
+    private static boolean isAdmin(Jwt token) {
+        return "ADMIN".equals(token.getClaimAsString("role"));
     }
 }

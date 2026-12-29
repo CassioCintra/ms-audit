@@ -17,10 +17,11 @@ public interface QueryAuditEventsUseCase {
             String actorId,
             String resourceId,
             Instant from,
-            Instant to
+            Instant to,
+            boolean includeInvites
     ) {}
 
     Page<AuditEvent> findAll(AuditQuery query, Pageable pageable);
 
-    AuditEvent findById(UUID workspaceId, UUID id);
+    AuditEvent findById(UUID workspaceId, UUID id, boolean includeInvites);
 }

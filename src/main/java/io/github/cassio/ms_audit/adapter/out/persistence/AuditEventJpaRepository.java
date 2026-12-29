@@ -44,6 +44,7 @@ public interface AuditEventJpaRepository extends JpaRepository<AuditEventEntity,
               AND (:resourceId IS NULL OR e.resourceId = :resourceId)
               AND (CAST(:from AS Instant) IS NULL OR e.occurredAt >= :from)
               AND (CAST(:to AS Instant) IS NULL OR e.occurredAt <= :to)
+              AND (:includeInvites = TRUE OR e.source <> io.github.cassio.ms_audit.domain.audit.AuditSource.USER_INVITED)
             ORDER BY e.occurredAt DESC
             """)
     Page<AuditEventEntity> findWithFilters(
@@ -54,5 +55,6 @@ public interface AuditEventJpaRepository extends JpaRepository<AuditEventEntity,
             @Param("resourceId") String resourceId,
             @Param("from") Instant from,
             @Param("to") Instant to,
+            @Param("includeInvites") boolean includeInvites,
             Pageable pageable);
 }
